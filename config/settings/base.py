@@ -66,6 +66,7 @@ DJANGO_APPS = [
 LOCAL_APPS = [
     'apps.core',
     'apps.accounts',
+    'apps.finance',
 ]
 
 INSTALLED_APPS = DJANGO_APPS + LOCAL_APPS
@@ -195,6 +196,10 @@ MESSAGE_TAGS = {
 MEDIA_URL = 'media/'
 
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Files uploaded for the finance importer wait here (outside MEDIA_ROOT, so never served)
+# until the import is confirmed or cancelled, then they are deleted.
+FINANCE_UPLOAD_DIR = BASE_DIR / 'private_uploads'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

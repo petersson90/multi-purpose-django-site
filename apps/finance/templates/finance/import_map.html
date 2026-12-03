@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Import {{ filename }}{% endblock %}
+{% block container_class %} wide{% endblock %}
+
+{% block content %}
+  {% include "finance/_nav.html" %}
+  <h1>Import {{ filename }}</h1>
+  <p>Into <strong>{{ account.name }}</strong>{% if profile %} using saved setup <strong>{{ profile.name }}</strong>{% endif %}.</p>
+
+  <h2>The file starts like this</h2>
+  <div class="scroll">
+    <table class="data compact">
+      <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in sample %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Which column is what?</h2>
+  <form method="post" class="mapping">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="grid">
+      {% for field in form %}
+        <div>
+          {{ field.as_field_group }}
+          {% if field.name == "header_row" %}<button type="submit" name="action" value="reload" class="secondary small">Reload columns</button>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <p>
+      <button type="submit" name="action" value="preview">Preview import</button>
+      {% if summary %}
+        <button type="submit" name="action" value="import" {% if not summary.new and not summary.duplicate %}disabled{% endif %}>
+          {% if summary.new %}Import {{ summary.new }} new transaction{{ summary.new|pluralize }}{% else %}Finish (nothing new){% endif %}
+        </button>
+      {% endif %}
+    </p>
+  </form>
+
+  {% if summary %}
+    <h2>Preview</h2>
+    <p class="summary">
+      {{ summary.total }} rows read:
+      <strong>{{ summary.new }} new</strong>,
+      {{ summary.duplicate }} already imported,
+      <span class="{% if summary.error %}neg{% endif %}">{{ summary.error }} unreadable</span>.
+    </p>
+    <table class="data compact">
+      <thead><tr><th>Row</th><th>Date</th><th>Description</th><th class="num">Amount</th><th>Result</th></tr></thead>
+      <tbody>
+        {% for r in preview %}
+          <tr class="{{ r.status }}">
+            <td>{{ r.line }}</td>
+            <td class="nowrap">{{ r.date|date:"Y-m-d"|default:"–" }}</td>
+            <td>{{ r.description }}</td>
+            <td class="num {% if r.amount < 0 %}neg{% endif %}">{% if r.amount is not None %}{{ r.amount|floatformat:"2g" }}{% endif %}</td>
+            <td>{% if r.status == "new" %}New{% elif r.status == "duplicate" %}Already imported{% else %}{{ r.error }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if summary.total > preview|length %}<p class="helptext">Showing the first {{ preview|length }} rows.</p>{% endif %}
+
+    {% if errors %}
+      <h3>Rows that could not be read</h3>
+      <ul>{% for r in errors %}<li>Row {{ r.line }}: {{ r.error }}</li>{% endfor %}</ul>
+      <p class="helptext">These are left out of the import. If most rows fail, check the date format and decimal separator above.</p>
+    {% endif %}
+  {% endif %}
+
+  <form method="post" action="{% url 'finance:import_cancel' token %}">
+    {% csrf_token %}
+    <button type="submit" class="link">Cancel import</button>
+  </form>
+{% endblock %}

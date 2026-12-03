@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Categorize transaction{% endblock %}
+
+{% block content %}
+  {% include "finance/_nav.html" %}
+  <h1>Categorize</h1>
+
+  <dl class="facts">
+    <dt>Date</dt><dd>{{ transaction.date|date:"Y-m-d" }}</dd>
+    <dt>Description</dt><dd>{{ transaction.description|default:"–" }}</dd>
+    <dt>Account</dt><dd>{{ transaction.account.name }}</dd>
+    <dt>Amount</dt>
+    <dd class="{% if transaction.amount < 0 %}neg{% endif %}"><strong>{{ transaction.amount|floatformat:"2g" }} {{ transaction.account.currency }}</strong></dd>
+  </dl>
+
+  {% if not has_categories %}
+    <p>You have no categories yet. <a href="{% url 'finance:category_create' %}">Create one</a>, then come back.</p>
+  {% elif transaction.amount == 0 %}
+    <p>This transaction is 0, so there is nothing to divide.</p>
+  {% else %}
+    <p>Divide the amount between categories. Type amounts as positive numbers; leave one amount empty to give that row whatever is left.
+       Anything not placed in a category stays <em>not categorized</em>.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {{ formset.management_form }}
+      {{ formset.non_form_errors }}
+      <table class="data splits">
+        <thead><tr><th>Category</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+          {% for form in formset %}
+            <tr>
+              <td>{{ form.category }}{{ form.category.errors }}</td>
+              <td class="num">{{ form.amount }}{{ form.amount.errors }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="helptext">Not categorized right now: {{ transaction.uncategorized_amount|floatformat:"2g" }}. Need more rows? Save, then open the transaction again.</p>
+      <p>
+        <button type="submit">Save</button>
+        <a href="{% if next %}{{ next }}{% else %}{% url 'finance:transactions' %}{% endif %}">Cancel</a>
+      </p>
+    </form>
+  {% endif %}
+
+  {% if raw %}
+    <details>
+      <summary>Everything the bank file said about this transaction</summary>
+      <dl class="facts">
+        {% for key, value in raw %}<dt>{{ key }}</dt><dd>{{ value|default_if_none:"" }}</dd>{% endfor %}
+      </dl>
+    </details>
+  {% endif %}
+{% endblock %}

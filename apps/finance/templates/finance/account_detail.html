@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}{{ account.name }}{% endblock %}
+{% block container_class %} wide{% endblock %}
+
+{% block content %}
+  {% include "finance/_nav.html" %}
+  <h1>{{ account.name }}</h1>
+  <p class="summary">{{ account.get_kind_display }} ·
+    <strong class="{% if account.total < 0 %}neg{% endif %}">{{ account.total|floatformat:"2g" }} {{ account.currency }}</strong></p>
+
+  {% if account.is_asset %}
+    <h2>Valuations</h2>
+    <p>The balance is the latest valuation. Add a new one whenever you update your estimate; older ones are kept as history.</p>
+    {% if valuations %}
+      <table class="data">
+        <thead><tr><th>Date</th><th class="num">Value</th><th></th></tr></thead>
+        <tbody>
+          {% for v in valuations %}
+            <tr>
+              <td>{{ v.date|date:"Y-m-d" }}</td>
+              <td class="num">{{ v.value|floatformat:"2g" }} {{ account.currency }}</td>
+              <td>
+                <form method="post" action="{% url 'finance:valuation_delete' account.pk v.pk %}" onsubmit="return confirm('Delete this valuation?')">
+                  {% csrf_token %}<button type="submit" class="link">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>No valuations yet.</p>
+    {% endif %}
+    <h3>Add a valuation</h3>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Save valuation</button>
+    </form>
+  {% else %}
+    <p>
+      <a href="{% url 'finance:transactions' %}?account={{ account.pk }}">Filter, search and categorize this account's transactions</a>
+    </p>
+    {% if linked_categories %}
+      <p class="helptext">Payments from other accounts put in
+        {% for c in linked_categories %}<strong>{{ c.name }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}
+        also move this account's balance; they appear below marked with the account they came from.</p>
+    {% endif %}
+
+    {% if page.object_list %}
+      <table class="data">
+        <thead><tr><th>Date</th><th>Description</th><th>From</th><th class="num">Amount</th><th class="num">Balance after</th></tr></thead>
+        <tbody>
+          {% for row in page.object_list %}
+            <tr>
+              <td class="nowrap">{{ row.date|date:"Y-m-d" }}</td>
+              <td><a href="{% url 'finance:transaction_detail' row.transaction.pk %}">{{ row.description|default:"–" }}</a></td>
+              <td>{{ row.source }}</td>
+              <td class="num {% if row.amount < 0 %}neg{% endif %}">{{ row.amount|floatformat:"2g" }}</td>
+              <td class="num {% if row.balance < 0 %}neg{% endif %}">{{ row.balance|floatformat:"2g" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if page.paginator.num_pages > 1 %}
+        <p class="pager">
+          {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">← Newer</a>{% endif %}
+          Page {{ page.number }} of {{ page.paginator.num_pages }}
+          {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Older →</a>{% endif %}
+        </p>
+      {% endif %}
+    {% else %}
+      <p>Nothing here yet. <a href="{% url 'finance:transaction_create' %}">Add an opening balance</a>{% if account.kind != "loan" %} or <a href="{% url 'finance:import' %}">import a file</a>{% endif %}.</p>
+    {% endif %}
+  {% endif %}
+{% endblock %}

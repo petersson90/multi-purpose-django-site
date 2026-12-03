@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Add transaction{% endblock %}
+
+{% block content %}
+  {% include "finance/_nav.html" %}
+  <h1>Add transaction</h1>
+  <p>Add a transaction by hand. For a starting point, tick “opening balance”, pick a date just before your first imported transaction, and enter the balance at that point.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save</button>
+    <a href="{% url 'finance:dashboard' %}">Cancel</a>
+  </form>
+{% endblock %}

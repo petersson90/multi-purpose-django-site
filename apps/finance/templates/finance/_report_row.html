@@ -1,0 +1,12 @@
+<tr class="{% if row.kind %}{{ row.kind }}{% elif row.direct %}direct{% elif row.depth == 0 %}top{% endif %}">
+  <td style="padding-left: {{ row.indent }}rem">
+    {% if row.direct %}<span class="helptext">directly in {{ row.label }}</span>
+    {% elif row.category %}<a href="{% url 'finance:transactions' %}?category={{ row.category.pk }}">{{ row.label }}</a>
+    {% else %}{{ row.label }}{% endif %}
+  </td>
+  <td class="num {% if row.average < 0 %}neg{% endif %}"><strong>{{ row.average|floatformat:"2g" }}</strong></td>
+  <td class="num {% if row.total < 0 %}neg{% endif %}">{{ row.total|floatformat:"2g" }}</td>
+  {% for value in row.cells %}
+    <td class="num {% if value < 0 %}neg{% endif %}">{% if value %}{{ value|floatformat:"0g" }}{% else %}<span class="zero">–</span>{% endif %}</td>
+  {% endfor %}
+</tr>

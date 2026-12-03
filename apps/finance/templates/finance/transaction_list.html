@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions{% endblock %}
+{% block container_class %} wide{% endblock %}
+
+{% block content %}
+  {% include "finance/_nav.html" %}
+  <h1>Transactions</h1>
+
+  <form method="get" class="filters">
+    {{ filters.account }} {{ filters.category }} {{ filters.q }} {{ filters.date_from }} {{ filters.date_to }}
+    <button type="submit">Filter</button>
+    <a href="{% url 'finance:transactions' %}">Clear</a>
+  </form>
+
+  <p class="summary">{{ page.paginator.count }} transaction{{ page.paginator.count|pluralize }}, sum
+    <strong class="{% if total < 0 %}neg{% endif %}">{{ total|floatformat:"2g" }}</strong></p>
+
+  {% if page.object_list %}
+    <form method="post" action="{% url 'finance:categorize' %}" id="bulk">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <input type="hidden" name="filter_qs" value="{{ querystring }}">
+
+      {% if category_options %}
+        <div class="bulk">
+          <strong>Categorize:</strong>
+          <select name="category" required>
+            <option value="">— choose category —</option>
+            {% for pk, label in category_options %}<option value="{{ pk }}">{{ label }}</option>{% endfor %}
+          </select>
+          <label class="inline amount">only amount <input type="text" name="amount" inputmode="decimal" size="8" placeholder="whole amount"
+                 title="Optional. Put only this amount in the category, e.g. 3000 for the amortization part of a mortgage payment."></label>
+          <label class="inline amount">rest to
+          <select name="rest_category">
+            <option value="">— not categorized —</option>
+            {% for pk, label in category_options %}<option value="{{ pk }}">{{ label }}</option>{% endfor %}
+          </select></label>
+          <button type="submit" name="scope" value="selected">Apply to ticked</button>
+          <button type="submit" name="scope" value="filter" class="secondary"
+                  onclick="return confirm('Apply this to all {{ page.paginator.count }} matching transactions?')">Apply to all {{ page.paginator.count }} matching</button>
+          <label class="inline"><input type="checkbox" name="overwrite"> also replace existing categories</label>
+          <span class="helptext">Without it, only the part that is not categorized yet is used, so you can sort one transaction in several rounds.</span>
+        </div>
+      {% else %}
+        <p class="helptext">Create a few <a href="{% url 'finance:category_create' %}">categories</a> to start sorting transactions.</p>
+      {% endif %}
+
+      <table class="data">
+        <thead>
+          <tr>
+            <th><input type="checkbox" id="select-all" aria-label="Tick all on this page"></th>
+            <th>Date</th><th>Description</th><th>Account</th><th>Category</th><th class="num">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in page.object_list %}
+            <tr>
+              <td><input type="checkbox" name="ids" value="{{ t.pk }}"></td>
+              <td class="nowrap">{{ t.date|date:"Y-m-d" }}</td>
+              <td>{{ t.description }}</td>
+              <td>{{ t.account.name }}</td>
+              <td>
+                <a class="cats" href="{% url 'finance:transaction_detail' t.pk %}?next={{ request.get_full_path|urlencode }}">
+                  {% with splits=t.splits.all %}
+                    {% for s in splits %}<span class="chip{% if s.category.is_transfer %} transfer{% endif %}">{{ s.category.name }}{% if splits|length > 1 or t.uncategorized_amount %} {{ s.amount|floatformat:"2g" }}{% endif %}</span>{% endfor %}
+                    {% if t.uncategorized_amount %}<span class="chip none">Not categorized{% if splits %} {{ t.uncategorized_amount|floatformat:"2g" }}{% endif %}</span>{% endif %}
+                  {% endwith %}
+                </a>
+              </td>
+              <td class="num {% if t.amount < 0 %}neg{% endif %}">{{ t.amount|floatformat:"2g" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </form>
+    <script>
+      document.getElementById("select-all").addEventListener("change", function (e) {
+        document.querySelectorAll("#bulk input[name=ids]").forEach(function (box) { box.checked = e.target.checked; });
+      });
+    </script>
+
+    {% if page.paginator.num_pages > 1 %}
+      <p class="pager">
+        {% if page.has_previous %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.previous_page_number }}">← Newer</a>{% endif %}
+        Page {{ page.number }} of {{ page.paginator.num_pages }}
+        {% if page.has_next %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.next_page_number }}">Older →</a>{% endif %}
+      </p>
+    {% endif %}
+  {% else %}
+    <p>No transactions match. <a href="{% url 'finance:import' %}">Import a file</a> or <a href="{% url 'finance:transaction_create' %}">add one manually</a>.</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Add account{% endblock %}
+
+{% block content %}
+  {% include "finance/_nav.html" %}
+  <h1>Add account</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save</button>
+    <a href="{% url 'finance:dashboard' %}">Cancel</a>
+  </form>
+{% endblock %}

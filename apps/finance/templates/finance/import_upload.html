@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Import file{% endblock %}
+
+{% block content %}
+  {% include "finance/_nav.html" %}
+  <h1>Import a bank or card file</h1>
+
+  {% if not has_accounts %}
+    <p>Add an account first, then come back to import into it. <a href="{% url 'finance:account_create' %}">Add account</a></p>
+  {% else %}
+    <p>Upload a CSV or Excel export. In the next step you choose which column is the date, description and amount; nothing is saved until you confirm.</p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Upload and continue</button>
+    </form>
+  {% endif %}
+{% endblock %}

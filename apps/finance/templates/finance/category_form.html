@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}{% if category %}Edit category{% else %}Add category{% endif %}{% endblock %}
+
+{% block content %}
+  {% include "finance/_nav.html" %}
+  <h1>{% if category %}Edit {{ category.name }}{% else %}Add category{% endif %}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save</button>
+    <a href="{% url 'finance:categories' %}">Cancel</a>
+  </form>
+
+  {% if category %}
+    <form method="post" action="{% url 'finance:category_delete' category.pk %}" class="danger-zone"
+          onsubmit="return confirm('Delete this category?')">
+      {% csrf_token %}
+      <button type="submit" class="secondary">Delete category</button>
+      <span class="helptext">Only possible when no transaction uses it.</span>
+    </form>
+  {% endif %}
+{% endblock %}

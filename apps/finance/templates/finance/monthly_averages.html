@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Monthly averages{% endblock %}
+{% block container_class %} wide{% endblock %}
+
+{% block content %}
+  {% include "finance/_nav.html" %}
+  <h1>Monthly overview</h1>
+
+  <form method="get" class="filters">
+    {{ form.account }}
+    <label class="inline">{{ form.month_from.label }} {{ form.month_from }}</label>
+    <label class="inline">{{ form.month_to.label }} {{ form.month_to }}</label>
+    <button type="submit">Show</button>
+    <a href="{% url 'finance:monthly' %}">Clear</a>
+  </form>
+  {{ form.non_field_errors }}
+  {% for field in form %}{{ field.errors }}{% endfor %}
+
+  {% if not available %}
+    <p>There are no transactions yet. <a href="{% url 'finance:import' %}">Import a file</a> or <a href="{% url 'finance:transaction_create' %}">add one manually</a>.</p>
+  {% elif report %}
+    <p class="summary">{{ first|date:"F Y" }} – {{ last|date:"F Y" }} · <strong>{{ report.n_months }} month{{ report.n_months|pluralize }}</strong></p>
+    <p class="helptext">
+      The average is the total divided by all {{ report.n_months }} months of the period, including months with nothing in a category, so a payment made once a quarter or a year is spread over the months it covers.
+      {% if partial_last %}<br><strong>The last month looks incomplete</strong> (the data ends {{ available.1|date:"j F" }}), which pulls averages down. Set “To month” one month earlier to leave it out.{% endif %}
+      {% if partial_first %}<br><strong>The first month looks incomplete</strong> (the data starts {{ available.0|date:"j F" }}). Set “From month” one month later to leave it out.{% endif %}
+    </p>
+
+    <div class="scroll">
+      <table class="data compact report">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th class="num">Average / month</th>
+            <th class="num">Total</th>
+            {% for month in report.months %}<th class="num">{{ month|date:"M y" }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% if report.income_rows or report.uncategorized_in.total %}
+            <tr class="section"><td colspan="{{ report.n_months|add:3 }}">Income</td></tr>
+            {% for row in report.income_rows %}{% include "finance/_report_row.html" %}{% endfor %}
+            {% if report.uncategorized_in.total %}{% with row=report.uncategorized_in %}{% include "finance/_report_row.html" %}{% endwith %}{% endif %}
+            {% with row=report.income %}{% include "finance/_report_row.html" %}{% endwith %}
+          {% endif %}
+          {% if report.expense_rows or report.uncategorized_out.total %}
+            <tr class="section"><td colspan="{{ report.n_months|add:3 }}">Expenses</td></tr>
+            {% for row in report.expense_rows %}{% include "finance/_report_row.html" %}{% endfor %}
+            {% if report.uncategorized_out.total %}{% with row=report.uncategorized_out %}{% include "finance/_report_row.html" %}{% endwith %}{% endif %}
+            {% with row=report.expenses %}{% include "finance/_report_row.html" %}{% endwith %}
+          {% endif %}
+          {% with row=report.net %}{% include "finance/_report_row.html" %}{% endwith %}
+          {% if report.savings_rows or report.saved.total %}
+            <tr class="section"><td colspan="{{ report.n_months|add:3 }}">Savings (amounts put aside)</td></tr>
+            {% for row in report.savings_rows %}{% include "finance/_report_row.html" %}{% endfor %}
+            {% with row=report.saved %}{% include "finance/_report_row.html" %}{% endwith %}
+            {% with rate=report.saved_rate %}
+              <tr class="rate">
+                <td>{{ rate.label }}</td>
+                <td class="num"><strong>{% if rate.total is None %}–{% else %}{{ rate.total|floatformat:"1" }} %{% endif %}</strong></td>
+                <td class="num">{% if rate.total is None %}–{% else %}{{ rate.total|floatformat:"1" }} %{% endif %}</td>
+                {% for value in rate.cells %}<td class="num">{% if value is None %}<span class="zero">–</span>{% else %}{{ value|floatformat:"0" }} %{% endif %}</td>{% endfor %}
+              </tr>
+            {% endwith %}
+          {% endif %}
+          {% if report.other_transfer_rows %}
+            <tr class="section"><td colspan="{{ report.n_months|add:3 }}">Other transfers between your own accounts (not counted above)</td></tr>
+            {% for row in report.other_transfer_rows %}{% include "finance/_report_row.html" %}{% endfor %}
+          {% endif %}
+        </tbody>
+        <tfoot>
+          {% with row=report.everything %}{% include "finance/_report_row.html" %}{% endwith %}
+        </tfoot>
+      </table>
+    </div>
+    <p class="helptext">Month columns are rounded to whole units; averages and totals are exact. Income and expenses leave out transfers. Savings are the categories marked “savings”, shown as the amount put aside; the percentage is that amount divided by the income, and the average column shows it for the whole period. “All transactions” is income minus expenses plus all transfers, i.e. what actually moved on the accounts. Totals are in each account's own currency, so pick one account if you mix currencies.</p>
+  {% endif %}
+{% endblock %}

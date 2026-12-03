@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Sort recurring{% endblock %}
+{% block container_class %} wide{% endblock %}
+{% block content %}
+  {% include "finance/_nav.html" %}
+  <h1>Sort recurring transactions</h1>
+  <p class="helptext">Transactions {% if include %}(all of them, categorized or not){% else %}with something not categorized yet, shown by the part that is left{% endif %}, grouped by payee.
+    Pick a category on a row and every transaction in that group is sorted at once.
+    {% if include %}<strong>Existing categories on those transactions are replaced.</strong>{% else %}Categories already on a transaction stay; tick the box below to replace them.{% endif %}</p>
+
+  <form method="get" class="filters">
+    {{ filters.account }}
+    <label class="inline">match
+      <select name="match">{% for value, label in match_choices %}<option value="{{ value }}" {% if value == match %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="inline">at least <input type="number" name="min" min="1" max="50" value="{{ min_count }}" style="width:4rem"> in a group</label>
+    <label class="inline"><input type="checkbox" name="all" value="1" {% if include %}checked{% endif %}> include transactions that already have a category</label>
+    <button type="submit">Show</button>
+  </form>
+
+  <p class="summary">{{ total_left }} transaction{{ total_left|pluralize }}{% if not include %} with something left to categorize{% endif %};
+    {{ covered }} of them sit in {{ groups|length }}{% if hidden_groups %}+{{ hidden_groups }}{% endif %} group{{ groups|length|pluralize }} below.</p>
+
+  {% if groups %}
+    <table class="data recurring">
+      <thead>
+        <tr><th>Payee</th><th class="num">Times</th><th class="num">Amount</th><th class="num">Total</th><th>Dates</th><th>Put them in</th></tr>
+      </thead>
+      <tbody>
+        {% for g in groups %}
+          <tr>
+            <td><a href="{% url 'finance:transactions' %}?q={{ g.sample|urlencode }}&amp;category=none{% if account %}&amp;account={{ account.pk }}{% endif %}">{{ g.sample|truncatechars:48 }}</a>
+              {% if g.direction == "in" %}<span class="chip">money in</span>{% endif %}
+              {% if include %}<div class="helptext">now: {% for name, n in g.current_list %}{{ name }} ({{ n }}){% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}</td>
+            <td class="num">{{ g.count }}</td>
+            <td class="num">{% if g.same_amount %}{{ g.largest|floatformat:"2g" }}{% else %}{{ g.smallest|floatformat:"2g" }}–{{ g.largest|floatformat:"2g" }}{% endif %}</td>
+            <td class="num {% if g.total < 0 %}neg{% endif %}">{{ g.total|floatformat:"2g" }}</td>
+            <td>{{ g.first|date:"Y-m-d" }}{% if g.first != g.last %} – {{ g.last|date:"Y-m-d" }}{% endif %}</td>
+            <td>
+              <form method="post" action="{% url 'finance:recurring_apply' %}" class="apply">
+                {% csrf_token %}
+                <input type="hidden" name="key" value="{{ g.key }}">
+                <input type="hidden" name="direction" value="{{ g.direction }}">
+                <input type="hidden" name="match" value="{{ match }}">
+                <input type="hidden" name="account" value="{% if account %}{{ account.pk }}{% endif %}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                {% if include %}<input type="hidden" name="overwrite" value="on">{% endif %}
+                <select name="category" required aria-label="Category for {{ g.sample }}">
+                  <option value="">— category —</option>
+                  {% for pk, label in category_options %}<option value="{{ pk }}">{{ label }}</option>{% endfor %}
+                </select>
+                <button type="submit"{% if include %} onclick="return confirm('Replace the existing categories of these {{ g.count }} transactions?')"{% endif %}>Apply to {{ g.count }}</button>
+                <details>
+                  <summary>only part of each</summary>
+                  <label class="inline amount">amount <input type="text" name="amount" inputmode="decimal" size="8"></label>
+                  <label class="inline amount">rest to
+                    <select name="rest_category">
+                      <option value="">— not categorized —</option>
+                      {% for pk, label in category_options %}<option value="{{ pk }}">{{ label }}</option>{% endfor %}
+                    </select></label>
+                </details>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if hidden_groups %}<p class="helptext">{{ hidden_groups }} more group{{ hidden_groups|pluralize }} not shown. Sort these first and reload.</p>{% endif %}
+  {% elif total_left %}
+    <p>No group has {{ min_count }} or more transactions. Lower “at least” to 1 to list every payee.</p>
+  {% else %}
+    <p>Everything is categorized.</p>
+  {% endif %}
+{% endblock %}

@@ -20,6 +20,9 @@
         <ul class="navbar-nav ms-auto align-items-md-center gap-md-2">
           {% if user.is_authenticated %}
             <li class="nav-item">
+              <a class="nav-link" href="{% url 'finance:dashboard' %}">Finance</a>
+            </li>
+            <li class="nav-item">
               <a class="nav-link" href="{% url 'accounts:profile' %}">{{ user.profile.name }}</a>
             </li>
             <li class="nav-item">

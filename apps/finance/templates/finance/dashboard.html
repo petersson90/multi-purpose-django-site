@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Finance{% endblock %}
+{% block container_class %} wide{% endblock %}
+
+{% block content %}
+  {% include "finance/_nav.html" %}
+  <h1>Accounts</h1>
+
+  {% if accounts %}
+    <table class="data">
+      <thead>
+        <tr><th>Account</th><th>Type</th><th class="num">Current balance</th><th class="num">Transactions</th><th>Latest</th></tr>
+      </thead>
+      <tbody>
+        {% for account in accounts %}
+          <tr>
+            <td><a href="{% url 'finance:account_detail' account.pk %}">{{ account.name }}</a></td>
+            <td>{{ account.get_kind_display }}</td>
+            <td class="num {% if account.total < 0 %}neg{% endif %}">{{ account.total|floatformat:"2g" }} {{ account.currency }}</td>
+            {% if account.is_asset %}
+              <td class="num">–</td>
+              <td>{% if account.valued_on %}valued {{ account.valued_on|date:"Y-m-d" }}{% else %}not valued yet{% endif %}</td>
+            {% else %}
+              <td class="num">{{ account.transaction_count }}</td>
+              <td>{{ account.last_date|date:"Y-m-d"|default:"–" }}</td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        {% for currency, assets, debts, net in net_worth %}
+          <tr>
+            <td colspan="2">Net worth ({{ currency }})</td>
+            <td class="num {% if net < 0 %}neg{% endif %}">{{ net|floatformat:"2g" }}</td>
+            <td colspan="2" class="helptext">{{ assets|floatformat:"2g" }} positive, {{ debts|floatformat:"2g" }} owed</td>
+          </tr>
+        {% endfor %}
+      </tfoot>
+    </table>
+    <p class="helptext">A balance is the sum of the account's transactions (plus payments put into categories linked to it, such as a mortgage amortization). An asset is worth its latest valuation. To set a starting point, add a transaction and tick “opening balance”; for a loan, enter the debt as a negative amount.</p>
+  {% else %}
+    <p>No accounts yet. Add a bank account, credit card, loan or asset to start.</p>
+  {% endif %}
+
+  <p>
+    <a class="button" href="{% url 'finance:account_create' %}">Add account</a>
+    <a class="button secondary" href="{% url 'finance:transaction_create' %}">Add transaction manually</a>
+  </p>
+{% endblock %}

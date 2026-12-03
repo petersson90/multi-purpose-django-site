@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Categories{% endblock %}
+{% block container_class %} wide{% endblock %}
+
+{% block content %}
+  {% include "finance/_nav.html" %}
+  <h1>Categories</h1>
+
+  <form method="get" class="filters">
+    {{ filters.account }} {{ filters.date_from }} {{ filters.date_to }}
+    <button type="submit">Show</button>
+    <a href="{% url 'finance:categories' %}">Clear</a>
+  </form>
+
+  <table class="data">
+    <thead>
+      <tr><th>Category</th><th class="num">Transactions</th><th class="num">Total</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+        <tr class="{% if row.direct %}direct{% elif row.depth == 0 %}top{% endif %}">
+          <td style="padding-left: {{ row.indent }}rem">
+            {% if row.direct %}
+              <span class="helptext">directly in {{ row.category.name }}</span>
+            {% else %}
+              <a href="{% url 'finance:transactions' %}?category={{ row.category.pk }}{% if querystring %}&amp;{{ querystring }}{% endif %}">{{ row.category.name }}</a>
+            {% endif %}
+          </td>
+          <td class="num">{{ row.count }}</td>
+          <td class="num {% if row.total < 0 %}neg{% endif %}">{{ row.total|floatformat:"2g" }}</td>
+          <td>{% if not row.direct %}<a href="{% url 'finance:category_edit' row.category.pk %}">Edit</a>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      <tr class="uncategorized">
+        <td><a href="{% url 'finance:transactions' %}?category=none{% if querystring %}&amp;{{ querystring }}{% endif %}">Not categorized</a></td>
+        <td class="num">{{ uncategorized.count }}</td>
+        <td class="num {% if uncategorized.total < 0 %}neg{% endif %}">{{ uncategorized.total|floatformat:"2g" }}</td>
+        <td></td>
+      </tr>
+      {% if transfer_rows %}
+        <tr class="section"><td colspan="4">Transfers between your own accounts</td></tr>
+        {% for row in transfer_rows %}
+          <tr>
+            <td style="padding-left: {{ row.indent }}rem">
+              <a href="{% url 'finance:transactions' %}?category={{ row.category.pk }}{% if querystring %}&amp;{{ querystring }}{% endif %}">{{ row.category.name }}</a>
+              {% if row.category.linked_account %}<span class="chip transfer">→ {{ row.category.linked_account.name }}</span>{% endif %}
+              {% if row.category.is_savings %}<span class="chip">savings</span>{% endif %}
+            </td>
+            <td class="num">{{ row.count }}</td>
+            <td class="num {% if row.total < 0 %}neg{% endif %}">{{ row.total|floatformat:"2g" }}</td>
+            <td><a href="{% url 'finance:category_edit' row.category.pk %}">Edit</a></td>
+          </tr>
+        {% endfor %}
+      {% endif %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td>All transactions</td>
+        <td class="num">{{ everything.n }}</td>
+        <td class="num {% if everything.total < 0 %}neg{% endif %}">{{ everything.total|floatformat:"2g" }}</td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+  <p class="helptext">A category's total includes its subcategories. “Not categorized” is the part of transactions not placed in any category yet; a transaction that is only partly split counts here for the remainder, so the rows always add up to the total.
+     Totals are in each account's own currency, so filter by account if you mix currencies.</p>
+
+  <p><a class="button" href="{% url 'finance:category_create' %}">Add category</a></p>
+{% endblock %}

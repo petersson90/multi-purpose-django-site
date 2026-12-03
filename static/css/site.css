@@ -4,3 +4,131 @@
   height: 96px;
   object-fit: cover;
 }
+
+:root {
+  --fg: #1c1c1e;
+  --muted: #6b6b70;
+  --bg: #fafafa;
+  --accent: #2b59c3;
+  --border: #dcdce0;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+a { color: var(--accent); }
+
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background: #fff;
+}
+.site-header nav { display: flex; gap: 1rem; align-items: center; }
+.brand { font-weight: 700; text-decoration: none; color: var(--fg); }
+
+/* .container { max-width: 40rem; margin: 2rem auto; padding: 0 1.25rem; } */
+
+form p { margin: 0 0 1rem; }
+form label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+form input[type=text], form input[type=email], form input[type=password],
+form textarea { width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+.helptext { display: block; color: var(--muted); font-size: 0.875rem; }
+.errorlist { color: #b3261e; padding-left: 1.1rem; margin: 0.25rem 0; }
+
+button, .button {
+  background: var(--accent); color: #fff; border: 0; border-radius: 6px;
+  padding: 0.5rem 1rem; font: inherit; cursor: pointer; text-decoration: none; display: inline-block;
+}
+button.link { background: none; color: var(--accent); padding: 0; text-decoration: underline; }
+form.inline { display: inline; }
+
+.messages { list-style: none; padding: 0; }
+.messages li { padding: 0.5rem 0.75rem; border-radius: 6px; background: #e8f0fe; margin-bottom: 0.5rem; }
+.messages li.error { background: #fde8e8; }
+
+.avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
+.profile dl { display: grid; grid-template-columns: 8rem 1fr; gap: 0.5rem 1rem; }
+.profile dt { color: var(--muted); }
+.profile dd { margin: 0; }
+
+/* --- Finance --- */
+.container.wide { max-width: 64rem; }
+.subnav { display: flex; gap: 1rem; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+button.secondary, .button.secondary { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+button.small { padding: 0.15rem 0.5rem; font-size: 0.875rem; }
+button[disabled] { opacity: 0.5; cursor: not-allowed; }
+table.data { width: 100%; border-collapse: collapse; background: #fff; }
+table.data th, table.data td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+table.data th { font-size: 0.8125rem; color: var(--muted); font-weight: 600; }
+table.data .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data.compact { font-size: 0.875rem; }
+table.data tr.duplicate td { color: var(--muted); }
+table.data tr.error td { background: #fde8e8; }
+.nowrap { white-space: nowrap; }
+.neg { color: #b3261e; }
+.scroll { overflow-x: auto; }
+.filters { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+.filters input, .filters select, form select, form input[type=number], form input[type=date], form input[type=file] { padding: 0.4rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; max-width: 100%; }
+.mapping .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.5rem 1.5rem; }
+.mapping .grid > div { margin-bottom: 0.75rem; }
+.mapping select, .mapping input { width: 100%; }
+.mapping input[type=checkbox] { width: auto; }
+.summary { font-size: 1.0625rem; }
+.pager { display: flex; gap: 1rem; align-items: center; }
+
+/* --- Finance: categories --- */
+.chip { display: inline-block; padding: 0.05rem 0.5rem; margin: 0 0.25rem 0.15rem 0; border-radius: 999px; background: #e8f0fe; color: #1b3f94; font-size: 0.8125rem; white-space: nowrap; }
+.chip.none { background: transparent; border: 1px dashed var(--muted); color: var(--muted); }
+.chip.transfer { background: #eee9fb; color: #4a3a8a; }
+a.cats { text-decoration: none; display: block; min-width: 8rem; }
+.bulk { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0 0.75rem; padding: 0.5rem 0.75rem; background: #fff; border: 1px solid var(--border); border-radius: 6px; }
+.bulk select { padding: 0.4rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+.bulk label.inline { font-weight: normal; display: inline; margin: 0; }
+.bulk label.amount { white-space: nowrap; display: inline-flex; align-items: center; gap: 0.35rem; }
+.bulk input[name=amount] { padding: 0.4rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+table.data tr.uncategorized td { font-style: italic; }
+table.data tfoot td { font-weight: 600; border-top: 2px solid var(--border); border-bottom: 0; }
+table.splits select, table.splits input[type=text] { width: 100%; padding: 0.4rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+table.splits td.num input { text-align: right; max-width: 10rem; }
+.facts { display: grid; grid-template-columns: 8rem 1fr; gap: 0.25rem 1rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.danger-zone { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+details { margin-top: 1.5rem; }
+.filters input[type=text] { width: auto; flex: 1 1 12rem; }
+
+/* --- Finance: category hierarchy --- */
+table.data tr.top td { font-weight: 600; }
+table.data tr.direct td { font-style: italic; }
+table.data tr.section td { background: #f2f3f5; font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+
+/* --- Finance: monthly report --- */
+table.report td:first-child, table.report th:first-child { position: sticky; left: 0; background: #fff; min-width: 11rem; }
+table.report tr.section td:first-child { background: #f2f3f5; }
+table.report tr.net td { font-weight: 600; border-top: 2px solid var(--border); }
+table.report tr.net td:first-child { background: #fff; }
+table.report tr.uncategorized td { font-style: italic; }
+table.report tfoot td { border-top: 2px solid var(--border); }
+table.report .zero { color: var(--muted); opacity: 0.5; }
+.filters label.inline { font-weight: normal; display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; }
+
+/* Sort recurring */
+table.recurring td { vertical-align: top; }
+table.recurring form.apply { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+table.recurring form.apply select { padding: 0.35rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; max-width: 16rem; }
+table.recurring details { flex-basis: 100%; font-size: 0.9rem; }
+table.recurring details input, table.recurring details select { padding: 0.3rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+
+/* Monthly report: income / expenses / savings */
+table.report tr.subtotal td { font-weight: 600; border-top: 1px solid var(--border); }
+table.report tr.saved td { font-weight: 600; }
+table.report tr.rate td { color: var(--muted, #555); font-style: italic; }

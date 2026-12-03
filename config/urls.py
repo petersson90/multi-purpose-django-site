@@ -23,6 +23,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/', include('apps.accounts.urls')),
     path('accounts/', include('django.contrib.auth.urls')),
+    path('finance/', include('apps.finance.urls')),
     # Add new apps above the catch-all core urls, e.g.:
     # path('events/', include('apps.events.urls')),
     path('', include('apps.core.urls')),
